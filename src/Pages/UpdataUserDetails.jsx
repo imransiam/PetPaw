@@ -1,6 +1,7 @@
 import { updateProfile } from 'firebase/auth';
 import React, { use } from 'react';
-import { AuthContext } from '../Provider/AuthProvider';
+import { AuthContext } from '../Provider/AuthContext';
+import { isValidHttpUrl } from '../utils/validation';
 import { useNavigate } from 'react-router';
 import { Helmet } from 'react-helmet';
 import Swal from 'sweetalert2';
@@ -12,9 +13,20 @@ const UpdateUserDetails = () => {
 
   const handleUpdateProfile = (e) => {
     e.preventDefault();
+    if (!auth.currentUser) return;
+
     const form = e.target;
-    const name = form.name.value;
-    const photo = form.photo.value;
+    const name = form.name.value.trim();
+    const photo = form.photo.value.trim();
+
+    if (!isValidHttpUrl(photo)) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Invalid Photo URL',
+        text: 'Please provide a valid http:// or https:// photo URL.',
+      });
+      return;
+    }
 
     const profile = {
       displayName: name,
@@ -35,11 +47,11 @@ const UpdateUserDetails = () => {
         });
         navigate('/user');
       })
-      .catch((error) => {
+      .catch(() => {
         Swal.fire({
           icon: 'error',
           title: 'Update Failed',
-          text: error.message,
+          text: 'Could not update your profile. Please try again.',
         });
       });
   };

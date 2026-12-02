@@ -1,7 +1,7 @@
 import React, { useContext, useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router';
-import axios from 'axios';
-import { AuthContext } from '../Provider/AuthProvider';
+import api from '../utils/api';
+import { AuthContext } from '../Provider/AuthContext';
 import { FaPaw, FaMapMarkerAlt, FaEnvelope, FaArrowLeft } from 'react-icons/fa';
 import Swal from 'sweetalert2';
 
@@ -18,7 +18,7 @@ const ServiceDetails = () => {
     const fetchService = async () => {
       try {
         setLoading(true);
-        const response = await axios.get(`${import.meta.env.VITE_API_URL}/services/${id}`);
+        const response = await api.get(`/services/${id}`);
         setService(response.data);
       } catch (err) {
         console.error(err);
@@ -35,22 +35,29 @@ const ServiceDetails = () => {
     if (submitting) return;
 
     const form = e.target;
+    const quantity = parseInt(form.quantity.value, 10);
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > 100) {
+      Swal.fire({
+        title: 'Invalid Quantity',
+        text: 'Please choose a quantity between 1 and 100.',
+        icon: 'warning',
+        confirmButtonColor: '#d97706',
+      });
+      return;
+    }
+
     const formData = {
       buyerName: user?.displayName || '',
-      productName: service?.name || '',
-      price: parseFloat(service?.price) || 0,
-      quantity: parseInt(form.quantity.value, 10) || 1,
-      address: form.address.value,
-      note: form.note.value,
-      phone: form.phone.value,
-      OrderedAt: new Date().toISOString(),
+      quantity,
+      address: form.address.value.trim(),
+      note: form.note.value.trim(),
+      phone: form.phone.value.trim(),
       productId: service?._id,
-      email: user?.email || '',
     };
 
     try {
       setSubmitting(true);
-      await axios.post(`${import.meta.env.VITE_API_URL}/orders`, formData);
+      await api.post('/orders', formData);
       document.getElementById('my_modal_5')?.close();
       form.reset();
       Swal.fire({
@@ -63,7 +70,7 @@ const ServiceDetails = () => {
       console.error(err);
       Swal.fire({
         title: 'Order Failed',
-        text: 'Could not place your order. Please try again.',
+        text: err.response?.data?.error || 'Could not place your order. Please try again.',
         icon: 'error',
         confirmButtonColor: '#d97706',
       });
@@ -187,6 +194,7 @@ const ServiceDetails = () => {
                   name="quantity"
                   type="number"
                   min="1"
+                  max="100"
                   defaultValue="1"
                   required
                   className="input input-bordered w-full"

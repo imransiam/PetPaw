@@ -1,30 +1,52 @@
 import React, { useContext, useState } from 'react';
-import { AuthContext } from '../Provider/AuthProvider';
-import axios from 'axios';
+import { AuthContext } from '../Provider/AuthContext';
+import api from '../utils/api';
+import { isValidHttpUrl } from '../utils/validation';
 import Swal from 'sweetalert2';
-import { FaPlusCircle, FaPaw, FaImage, FaMapMarkerAlt, FaCalendarAlt, FaEnvelope } from 'react-icons/fa';
+import { FaPlusCircle } from 'react-icons/fa';
 
 const AddListing = () => {
   const { user } = useContext(AuthContext);
   const [category, setCategory] = useState('');
+  const [price, setPrice] = useState('');
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const form = e.target;
-    
+    const imageUrl = form.imageUrl.value.trim();
+
+    if (!isValidHttpUrl(imageUrl)) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Invalid Image URL',
+        text: 'Please provide a valid http:// or https:// image URL.',
+        confirmButtonColor: '#ea580c',
+      });
+      return;
+    }
+
+    const parsedPrice = category === 'pets' ? 0 : parseFloat(price);
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Invalid Price',
+        text: 'Please enter a valid non-negative price.',
+        confirmButtonColor: '#ea580c',
+      });
+      return;
+    }
+
     const formData = {
-      name: form.name.value,
+      name: form.name.value.trim(),
       category,
-      price: category === 'pets' ? 0 : parseInt(form.price.value),
-      location: form.location.value,
-      description: form.description.value,
-      imageUrl: form.imageUrl.value,
+      price: parsedPrice,
+      location: form.location.value.trim(),
+      description: form.description.value.trim(),
+      imageUrl,
       date: form.date.value,
-      email: user?.email,
-      CreatedAt: new Date().toISOString()
     };
 
-    axios.post(`${import.meta.env.VITE_API_URL}/services`, formData)
+    api.post('/services', formData)
       .then(res => {
         if (res.data.acknowledged) {
           Swal.fire({
@@ -37,6 +59,7 @@ const AddListing = () => {
           });
           form.reset();
           setCategory('');
+          setPrice('');
         }
       })
       .catch(err => {
@@ -44,7 +67,7 @@ const AddListing = () => {
         Swal.fire({
           icon: 'error',
           title: 'Error',
-          text: 'Something went wrong. Please try again.',
+          text: err.response?.data?.error || 'Something went wrong. Please try again.',
         });
       });
   };
@@ -95,7 +118,7 @@ const AddListing = () => {
                   <option value="pets">Pets</option>
                   <option value="food">Food</option>
                   <option value="accessories">Accessories</option>
-                  <option value="grooming">Care Products</option>
+                  <option value="care-products">Care Products</option>
                 </select>
               </div>
             </div>
@@ -114,7 +137,8 @@ const AddListing = () => {
                     placeholder="0.00"
                     min="0"
                     step="0.01"
-                    value={category === 'pets' ? '0' : undefined}
+                    value={category === 'pets' ? '0' : price}
+                    onChange={(e) => setPrice(e.target.value)}
                     readOnly={category === 'pets'}
                   />
                 </div>

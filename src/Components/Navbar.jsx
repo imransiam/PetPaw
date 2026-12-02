@@ -1,6 +1,6 @@
 import React, { useState, useContext } from 'react';
 import { Link, NavLink } from 'react-router';
-import { AuthContext } from '../Provider/AuthProvider';
+import { AuthContext } from '../Provider/AuthContext';
 import ThemeControl from './ThemeControl';
 import { FaPaw, FaSignOutAlt, FaBars, FaTimes } from 'react-icons/fa';
 

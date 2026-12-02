@@ -1,6 +1,6 @@
-import axios from 'axios';
+import api from '../utils/api';
 import React, { useContext, useEffect, useState } from 'react';
-import { AuthContext } from '../Provider/AuthProvider';
+import { AuthContext } from '../Provider/AuthContext';
 import { FaShoppingBag, FaCalendarAlt, FaFileDownload } from 'react-icons/fa';
 import { jsPDF } from 'jspdf'; 
 import autoTable from 'jspdf-autotable';
@@ -11,8 +11,8 @@ const MyOrders = () => {
 
   useEffect(() => {
     if (user?.email) {
-axios.get(`${import.meta.env.VITE_API_URL}/orders?email=${user?.email}`)
-        .then(res => setMyOrders(res.data))
+      api.get('/orders')
+        .then(res => setMyOrders(Array.isArray(res.data) ? res.data : []))
         .catch(err => console.error("Error fetching orders:", err));
     }
   }, [user?.email]);
@@ -24,15 +24,16 @@ axios.get(`${import.meta.env.VITE_API_URL}/orders?email=${user?.email}`)
       doc.setTextColor(234, 88, 12); 
       doc.text("PawMart Order Invoice", 14, 20);
       doc.setFontSize(10);
-      doc.text(`Transaction: ${order._id}`, 14, 28);
+      doc.text(`Transaction: ${order._id || 'N/A'}`, 14, 28);
       
       autoTable(doc, {
         startY: 40,
         head: [['Product', 'Qty', 'Price', 'Total']],
-        body: [[order.productName, order.quantity, `${order.price} BDT`, `${(order.quantity * order.price)} BDT`]],
+        body: [[order.productName, order.quantity, `$${order.price}`, `$${(order.quantity * order.price).toFixed(2)}`]],
         headStyles: { fillColor: [234, 88, 12] },
       });
-      doc.save(`Invoice_${order._id.slice(-5)}.pdf`);
+      const suffix = order._id ? String(order._id).slice(-5) : 'receipt';
+      doc.save(`Invoice_${suffix}.pdf`);
     } catch (error) {
       console.error(error);
     }
@@ -77,11 +78,14 @@ axios.get(`${import.meta.env.VITE_API_URL}/orders?email=${user?.email}`)
                   <td className="p-4">
                     <div className="font-bold text-lg">{order.productName}</div>
                     <div className="flex items-center gap-2 text-xs opacity-60">
-                      <FaCalendarAlt className="text-orange-500" /> {order.date || 'Recent'}
+                      <FaCalendarAlt className="text-orange-500" />{' '}
+                      {order.OrderedAt || order.date
+                        ? new Date(order.OrderedAt || order.date).toLocaleDateString('en-GB')
+                        : 'Recent'}
                     </div>
                   </td>
 
-                  <td className="p-4 font-semibold">{order.price} BDT</td>
+                  <td className="p-4 font-semibold">${order.price}</td>
                   <td className="p-4">x{order.quantity}</td>
                   
                   <td className="p-4">

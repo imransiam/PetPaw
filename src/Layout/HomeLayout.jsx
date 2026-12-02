@@ -4,6 +4,8 @@ import Navbar from '../Components/Navbar';
 import Footer from '../Components/Footer';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const MotionDiv = motion.div;
+
 const HomeLayout = () => {
   const location = useLocation();
 
@@ -17,7 +19,7 @@ const HomeLayout = () => {
       {/* Main Content Area */}
       <main className='flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8'>
         <AnimatePresence mode="wait">
-          <motion.div
+          <MotionDiv
             key={location.pathname}
             initial={{ opacity: 0, scale: 0.98, y: 10 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -28,7 +30,7 @@ const HomeLayout = () => {
             }}
           >
             <Outlet />
-          </motion.div>
+          </MotionDiv>
         </AnimatePresence>
       </main>
 

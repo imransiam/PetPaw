@@ -1,5 +1,5 @@
 import React, { use } from 'react';
-import { AuthContext } from '../Provider/AuthProvider';
+import { AuthContext } from '../Provider/AuthContext';
 import { Link } from 'react-router';
 import { Helmet } from 'react-helmet';
 import { FaUserCircle, FaEnvelope, FaEdit, FaHome, FaPaw } from 'react-icons/fa';
@@ -25,11 +25,17 @@ const UserDetails = () => {
         <div className="CardStyle w-full p-8 md:p-12 flex flex-col items-center shadow-2xl border-none text-center">
           <div className="relative group">
             <div className="absolute -inset-1 bg-gradient-to-r from-orange-600 to-amber-400 rounded-[2.5rem] blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
-            <img 
-              className="relative h-64 w-64 object-cover rounded-[2rem] border-4 border-white dark:border-stone-700 shadow-lg" 
-              src={user?.photoURL || "https://via.placeholder.com/300"} 
-              alt="User's Profile" 
-            />
+            {user?.photoURL ? (
+              <img 
+                className="relative h-64 w-64 object-cover rounded-[2rem] border-4 border-white dark:border-stone-700 shadow-lg" 
+                src={user.photoURL} 
+                alt="User's Profile" 
+              />
+            ) : (
+              <div className="relative h-64 w-64 rounded-[2rem] border-4 border-white dark:border-stone-700 shadow-lg bg-stone-100 dark:bg-stone-800 flex items-center justify-center">
+                <FaUserCircle className="text-8xl text-orange-500" />
+              </div>
+            )}
           </div>
 
           <div className="mt-8 space-y-4 w-full">

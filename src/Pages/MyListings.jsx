@@ -1,6 +1,6 @@
-import axios from 'axios';
+import api from '../utils/api';
 import React, { useContext, useEffect, useState } from 'react';
-import { AuthContext } from '../Provider/AuthProvider';
+import { AuthContext } from '../Provider/AuthContext';
 import { Link } from 'react-router';
 import Swal from 'sweetalert2';
 import { FaEdit, FaTrashAlt, FaPaw, FaMapMarkerAlt } from 'react-icons/fa';
@@ -11,8 +11,8 @@ const MyListings = () => {
 
   useEffect(() => {
     if (user?.email) {
-      axios.get(`${import.meta.env.VITE_API_URL}/myservices?email=${user?.email}`)
-        .then(res => setMyServices(res.data))
+      api.get('/myservices')
+        .then(res => setMyServices(Array.isArray(res.data) ? res.data : []))
         .catch(err => console.error(err));
     }
   }, [user?.email]);
@@ -28,7 +28,7 @@ const MyListings = () => {
       confirmButtonText: "Yes, delete it!"
     }).then((result) => {
       if (result.isConfirmed) {
-       axios.delete(`${import.meta.env.VITE_API_URL}/deleteListing/${id}`)
+        api.delete(`/deleteListing/${id}`)
           .then(res => {
             if (res.data.deletedCount === 1) {
               Swal.fire({
@@ -41,7 +41,14 @@ const MyListings = () => {
               setMyServices(remaining);
             }
           })
-          .catch(err => console.error(err));
+          .catch(err => {
+            console.error(err);
+            Swal.fire({
+              title: "Delete Failed",
+              text: err.response?.data?.error || "Could not delete listing.",
+              icon: "error",
+            });
+          });
       }
     });
   };
@@ -98,7 +105,7 @@ const MyListings = () => {
                     </td>
                     <td>
                       <div className="font-bold text-orange-700 dark:text-orange-400">
-                        {service.price} <span className="text-xs">BDT</span>
+                        ${service.price}
                       </div>
                       <div className="flex items-center gap-1 text-sm opacity-60">
                         <FaMapMarkerAlt className="text-[10px]" /> {service.location}

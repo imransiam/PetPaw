@@ -1,7 +1,7 @@
-import React, { createContext, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import app from '../Firebase/Firebase.config';
 import { createUserWithEmailAndPassword, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithEmailAndPassword, signInWithPopup, signOut, updateProfile } from "firebase/auth";
- export const AuthContext = createContext();
+import { AuthContext } from './AuthContext';
  const auth = getAuth(app);
  const googleProvider = new GoogleAuthProvider();
 const AuthProvider = ({children}) => {

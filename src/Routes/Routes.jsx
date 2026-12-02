@@ -14,33 +14,39 @@ import Page404 from "../Pages/Page404";
 import AddListing from "../Pages/AddListing";
 import MyListings from "../Pages/MyListings";
 import MyOrders from "../Pages/MyOrders";
-import axios from "axios";
 import UpdateMyListing from "../Pages/UpdateMyListing";
-import Loading from "../Pages/Loading";
+import api from "../utils/api";
+
+const fetchAllServices = async () => {
+  try {
+    const res = await api.get("/services");
+    return Array.isArray(res.data) ? res.data : [];
+  } catch (err) {
+    console.error("Failed to fetch services:", err);
+    return [];
+  }
+};
 
 const router = createBrowserRouter([
   {
     path: '/',
     element: <HomeLayout />,
+    errorElement: <Page404 />,
     children: [
       {
         path: '/',
         element: <Home />,
-        loader: () => axios.get(`${import.meta.env.VITE_API_URL}/services`).then(res => res.data).catch(err => console.error(err)),
-        
+        loader: fetchAllServices,
       },
       {
         path: '/services',
         element: <Services />,
-        loader: () => axios.get(`${import.meta.env.VITE_API_URL}/services`).then(res => res.data).catch(err => console.error(err)),
-        
+        loader: fetchAllServices,
       },
       {
         path: '/services/:category',
-        element:<PrivateRoute> <Services /></PrivateRoute>,
-       loader: ({ params }) =>
-  axios.get(`${import.meta.env.VITE_API_URL}/services?category=${params.category}`).then(res => res.data),
-        
+        element: <Services />,
+        loader: fetchAllServices,
       },
       {
         path: '/about',
@@ -48,38 +54,43 @@ const router = createBrowserRouter([
       },
       {
         path: '/AddListing',
-        element: <AddListing />,
+        element: <PrivateRoute><AddListing /></PrivateRoute>,
       },
       {
         path: '/MyListings',
-        element: <MyListings />,
+        element: <PrivateRoute><MyListings /></PrivateRoute>,
       },
       {
         path: '/UpdateMyListings/:id',
-        element: <UpdateMyListing />,
+        element: <PrivateRoute><UpdateMyListing /></PrivateRoute>,
       },
       {
-        path: '/Orders', 
-        element: <MyOrders />,
+        path: '/Orders',
+        element: <PrivateRoute><MyOrders /></PrivateRoute>,
       },
       {
-    path: 'serviceDetails/:id',
-    element: <PrivateRoute><ServiceDetails /></PrivateRoute>,
-    loader: () => axios.get(`${import.meta.env.VITE_API_URL}/services`).then(res => res.data).catch(err => console.error(err)),
-  },
+        path: 'serviceDetails/:id',
+        element: <PrivateRoute><ServiceDetails /></PrivateRoute>,
+      },
     ]
   },
   {
     path: 'auth',
     element: <AuthLayout />,
+    errorElement: <Page404 />,
     children: [
       { path: '/auth/login', element: <Login /> },
       { path: '/auth/register', element: <Registration /> }
     ]
   },
-  
-  { path: '/user', element: <UserDetails /> },
-  { path: '/updateProfile', element: <UpdataUserDetails /> },
+  {
+    path: '/user',
+    element: <PrivateRoute><UserDetails /></PrivateRoute>,
+  },
+  {
+    path: '/updateProfile',
+    element: <PrivateRoute><UpdataUserDetails /></PrivateRoute>,
+  },
   { path: '*', element: <Page404 /> }
 ]);
 

@@ -1,6 +1,7 @@
 import React, { use, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { AuthContext } from '../Provider/AuthProvider';
+import { AuthContext } from '../Provider/AuthContext';
+import { getSafeRedirectPath } from '../utils/validation';
 import { sendPasswordResetEmail } from 'firebase/auth';
 import { Helmet } from 'react-helmet';
 import Swal from 'sweetalert2';
@@ -12,11 +13,13 @@ const Login = () => {
   const emailRef = useRef();
   const location = useLocation();
   const navigate = useNavigate();
+  const redirectPath = getSafeRedirectPath(location.state);
 
   const handleLogin = (e) => {
     e.preventDefault();
+    setError('');
     const form = e.target;
-    const email = form.email.value;
+    const email = form.email.value.trim();
     const password = form.password.value;
 
     signIn(email, password)
@@ -28,10 +31,10 @@ const Login = () => {
           timer: 1500,
           showConfirmButton: false,
         });
-        navigate(location.state ? location.state : '/');
+        navigate(redirectPath, { replace: true });
       })
-      .catch(error => {
-        setError(error.code);
+      .catch(() => {
+        setError('Invalid email or password.');
         Swal.fire({
           icon: 'error',
           title: 'Login Failed',
@@ -42,6 +45,7 @@ const Login = () => {
   };
 
   const handleGoogleSignIn = () => {
+    setError('');
     signInWithGoogle()
       .then(() => {
         Swal.fire({
@@ -50,13 +54,14 @@ const Login = () => {
           timer: 1500,
           showConfirmButton: false,
         });
-        navigate(location.state ? location.state : '/');
+        navigate(redirectPath, { replace: true });
       })
-      .catch(error => setError(error.code));
+      .catch(() => setError('Google sign-in failed. Please try again.'));
   };
 
   const handleForgetpassword = () => {
-    const email = emailRef.current.value;
+    setError('');
+    const email = emailRef.current.value.trim();
     if (!email) {
       return Swal.fire({
         icon: 'warning',
@@ -68,10 +73,10 @@ const Login = () => {
         Swal.fire({
           icon: 'info',
           title: 'Email Sent',
-          text: 'Please check your inbox to reset your password.',
+          text: 'If an account exists for that email, a reset link has been sent.',
         });
       })
-      .catch(err => setError(err.message));
+      .catch(() => setError('Unable to send password reset email. Please verify the address and try again.'));
   };
 
   return (

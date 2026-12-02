@@ -10,9 +10,7 @@ const Services = () => {
   const [filteredServices, setFilteredServices] = useState(allServices);
 
   useEffect(() => {
-    if (urlCategory) {
-      setSelectedCategory(urlCategory);
-    }
+    setSelectedCategory(urlCategory || 'all');
   }, [urlCategory]);
 
   useEffect(() => {

@@ -4,6 +4,8 @@ import { Outlet, useLocation } from 'react-router';
 import Footer from '../Components/Footer';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const MotionDiv = motion.div;
+
 const AuthLayout = () => {
   const location = useLocation();
 
@@ -15,7 +17,7 @@ const AuthLayout = () => {
 
       <main className='flex-1 py-20 px-10 flex justify-center items-center'>
         <AnimatePresence mode="wait">
-          <motion.div
+          <MotionDiv
             key={location.pathname}
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
@@ -23,7 +25,7 @@ const AuthLayout = () => {
             transition={{ duration: 0.3, ease: 'easeOut' }}
           >
             <Outlet />
-          </motion.div>
+          </MotionDiv>
         </AnimatePresence>
       </main>
 

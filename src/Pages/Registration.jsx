@@ -1,6 +1,7 @@
 import React, { use } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { AuthContext } from '../Provider/AuthProvider';
+import { AuthContext } from '../Provider/AuthContext';
+import { getSafeRedirectPath, isValidHttpUrl, validatePassword } from '../utils/validation';
 import { Helmet } from 'react-helmet';
 import Swal from 'sweetalert2';
 import { FaGoogle, FaUser, FaImage, FaEnvelope, FaLock, FaPaw } from 'react-icons/fa';
@@ -9,14 +10,36 @@ const Register = () => {
   const { createUser, setUser, updateUser, signInWithGoogle } = use(AuthContext);
   const navigate = useNavigate();
   const location = useLocation();
+  const redirectPath = getSafeRedirectPath(location.state);
 
   const handleRegister = (e) => {
     e.preventDefault();
     const form = e.target;
-    const name = form.name.value;
-    const photo = form.photo.value;
-    const email = form.email.value;
+    const name = form.name.value.trim();
+    const photo = form.photo.value.trim();
+    const email = form.email.value.trim();
     const password = form.password.value;
+
+    if (!isValidHttpUrl(photo)) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Invalid Photo URL',
+        text: 'Please provide a valid http:// or https:// photo URL.',
+        confirmButtonColor: '#ea580c',
+      });
+      return;
+    }
+
+    const passwordError = validatePassword(password);
+    if (passwordError) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Weak Password',
+        text: passwordError,
+        confirmButtonColor: '#ea580c',
+      });
+      return;
+    }
 
     createUser(email, password)
       .then((result) => {
@@ -30,22 +53,24 @@ const Register = () => {
             Swal.fire({
               icon: 'success',
               title: 'Registration Successful!',
-              text: 'Welcome to the PawMart family. Please login now.',
-              timer: 3000,
+              text: 'Welcome to the PawMart family!',
+              timer: 2000,
               showConfirmButton: false,
             });
-            navigate('/auth/login');
+            navigate(redirectPath, { replace: true });
           })
           .catch((error) => {
             console.error(error);
             setUser(user);
+            navigate(redirectPath, { replace: true });
           });
       })
       .catch((error) => {
+        console.error(error);
         Swal.fire({
           icon: 'error',
-          title: 'Oops...',
-          text: error.message,
+          title: 'Registration Failed',
+          text: 'Could not create your account. Please check your details and try again.',
           confirmButtonColor: '#ea580c',
         });
       });
@@ -60,12 +85,12 @@ const Register = () => {
           timer: 1500,
           showConfirmButton: false,
         });
-        navigate(location.state ? location.state : '/');
+        navigate(redirectPath, { replace: true });
       })
-      .catch((error) => {
+      .catch(() => {
         Swal.fire({
           icon: 'error',
-          text: error.message,
+          text: 'Google sign-in failed. Please try again.',
         });
       });
   };

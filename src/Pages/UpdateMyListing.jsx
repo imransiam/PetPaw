@@ -1,7 +1,8 @@
 import React, { useContext, useEffect, useState } from 'react';
-import { AuthContext } from '../Provider/AuthProvider';
+import { AuthContext } from '../Provider/AuthContext';
 import { useNavigate, useParams } from 'react-router';
-import axios from 'axios';
+import api from '../utils/api';
+import { isValidHttpUrl } from '../utils/validation';
 import { Helmet } from 'react-helmet';
 import Swal from 'sweetalert2';
 import { FaPaw, FaMapMarkerAlt, FaTag, FaDollarSign, FaCalendarAlt } from 'react-icons/fa';
@@ -11,35 +12,61 @@ const UpdateMyListing = () => {
   const { user } = useContext(AuthContext);
   const [service, setService] = useState(null);
   const [category, setCategory] = useState('');
+  const [loadError, setLoadError] = useState('');
   const navigate = useNavigate();
 
   useEffect(() => {
-    axios.get(`${import.meta.env.VITE_API_URL}/services/${id}`)
+    api.get(`/services/${id}`)
       .then(res => {
+        if (!res.data) {
+          setLoadError('Listing not found.');
+          return;
+        }
         setService(res.data);
-        setCategory(res.data.category);
+        setCategory(res.data.category || '');
       })
-      .catch(err => console.error(err));
+      .catch(err => {
+        console.error(err);
+        setLoadError('Unable to load this listing.');
+      });
   }, [id]);
 
   const handleUpdate = (e) => {
     e.preventDefault();
     const form = e.target;
+    const imageUrl = form.imageUrl.value.trim();
+
+    if (!isValidHttpUrl(imageUrl)) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Invalid Image URL',
+        text: 'Please provide a valid http:// or https:// image URL.',
+      });
+      return;
+    }
+
+    const parsedPrice = category === 'pets' ? 0 : parseFloat(form.price.value);
+    if (Number.isNaN(parsedPrice) || parsedPrice < 0) {
+      Swal.fire({
+        icon: 'warning',
+        title: 'Invalid Price',
+        text: 'Please enter a valid non-negative price.',
+      });
+      return;
+    }
+
     const formData = {
-      name: form.name.value,
+      name: form.name.value.trim(),
       category,
-      price: parseInt(form.price.value),
-      location: form.location.value,
-      description: form.description.value,
-      imageUrl: form.imageUrl.value,
+      price: parsedPrice,
+      location: form.location.value.trim(),
+      description: form.description.value.trim(),
+      imageUrl,
       date: form.date.value,
-      email: form.email.value,
-      CreatedAt: service?.CreatedAt,
     };
 
-   axios.put(`${import.meta.env.VITE_API_URL}/updateListing/${id}`, formData)
-      .then(res => {
-        console.log(res.data);
+    api.put(`/updateListing/${id}`, formData)
+      .then(() => {
         Swal.fire({
           icon: 'success',
           title: 'Listing Updated!',
@@ -54,12 +81,20 @@ const UpdateMyListing = () => {
         Swal.fire({
           icon: 'error',
           title: 'Update Failed',
-          text: 'Something went wrong while saving.',
+          text: err.response?.data?.error || 'Something went wrong while saving.',
         });
       });
   };
 
+  if (loadError) {
+    return <div className="text-center py-20 text-red-500 font-bold">{loadError}</div>;
+  }
+
   if (!service) return <div className="text-center py-20"><span className="loading loading-spinner loading-lg text-orange-600"></span></div>;
+
+  if (service.email && user?.email && service.email !== user.email) {
+    return <div className="text-center py-20 text-red-500 font-bold">You do not have permission to edit this listing.</div>;
+  }
 
   return (
     <div className="min-h-screen py-12 px-4 flex justify-center">
